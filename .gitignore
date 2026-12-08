@@ -1,0 +1,12 @@
+# WDK build output
+src/objfre_*/
+src/objchk_*/
+src/build*.log
+src/build*.err
+src/build*.wrn
+
+# Driver packages and signing artifacts (build.cmd / test-sign.cmd recreate them)
+out/
+*.cer
+*.pfx
+*.pvk

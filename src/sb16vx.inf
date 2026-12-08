@@ -1,0 +1,444 @@
+;
+; sb16vx.inf - ReBlaster16: Sound Blaster 16 WDM audio driver for Windows Vista and later
+;              (x86: Vista and later; x64: XP x64 Edition, Server 2003 x64 and later)
+;
+
+[Version]
+Signature="$Windows NT$"
+Class=MEDIA
+ClassGUID={4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider=%ProviderName%
+DriverVer=12/07/2026,1.0.0.0
+CatalogFile=sb16vx.cat
+
+[SourceDisksNames]
+1=%DiskName%,,,
+
+[SourceDisksFiles]
+sb16vx.sys=1
+
+[DestinationDirs]
+DefaultDestDir=12
+SB16.CopyList=12
+
+[Manufacturer]
+%MfgName%=SB16,NTx86.6.0,NTamd64
+
+;-----------------------------------------------------------------------------
+; Models
+;   PnP: Sound Blaster 16 PnP / Vibra 16 / AWE32 / AWE64 audio functions.
+;   Non-PnP: install with "Add legacy hardware" -> Sound, video and game
+;   controllers -> Have Disk, then set the resources to match the jumpers.
+;-----------------------------------------------------------------------------
+[SB16.NTx86.6.0]
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0031, *CTL0031
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0041, *CTL0041
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0042, *CTL0042
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0043, *CTL0043
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0044, *CTL0044
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0045, *CTL0045
+%SB16.Legacy.DeviceDesc%=SB16L, SB16VX_LEGACY
+%SB16.NoIrq.DeviceDesc%=SB16N, SB16VX_NOIRQ
+%SB16.Qemu.DeviceDesc%=SB16Q, SB16VX_QEMU
+%SB16.Qemu.DeviceDesc%=SB16Q, SB16VX_VBOX
+
+[SB16.NTamd64]
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0031, *CTL0031
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0041, *CTL0041
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0042, *CTL0042
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0043, *CTL0043
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0044, *CTL0044
+%SB16.PnP.DeviceDesc%=SB16, ISAPNP\CTL0045, *CTL0045
+%SB16.Legacy.DeviceDesc%=SB16L, SB16VX_LEGACY
+%SB16.NoIrq.DeviceDesc%=SB16N, SB16VX_NOIRQ
+%SB16.Qemu.DeviceDesc%=SB16Q, SB16VX_QEMU
+%SB16.Qemu.DeviceDesc%=SB16Q, SB16VX_VBOX
+
+;-----------------------------------------------------------------------------
+; PnP install
+;-----------------------------------------------------------------------------
+[ControlFlags]
+ExcludeFromSelect=SB16VX_VBOX
+
+[SB16.NT]
+Include=ks.inf,wdmaudio.inf
+Needs=KS.Registration,WDMAUDIO.Registration
+CopyFiles=SB16.CopyList
+AddReg=SB16.AddReg
+
+; Override configuration for ISA PnP cards. Normally the card's own resource
+; data decides, but on Vista/7 isapnp.sys can report an empty requirement list
+; (seen with 86Box's SB16 PnP), and the device then starts with no resources
+; (Code 10, 0xC0000182). These are the SB16 PnP audio function's standard
+; choices; Windows treats them as preferred, not mandatory.
+[SB16.NT.LogConfigOverride]
+LogConfig=SB16.PNP220,SB16.PNP240,SB16.PNP260,SB16.PNP280,SB16.PNP220L,SB16.PNP240L,SB16.PNP260L,SB16.PNP280L,SB16.PNP220N,SB16.PNP240N,SB16.PNP260N,SB16.PNP280N
+
+[SB16.PNP220]
+ConfigPriority=NORMAL
+IOConfig=220-22F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP240]
+ConfigPriority=NORMAL
+IOConfig=240-24F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP260]
+ConfigPriority=NORMAL
+IOConfig=260-26F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP280]
+ConfigPriority=NORMAL
+IOConfig=280-28F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+; Level-triggered, shareable alternatives. On ACPI systems Windows may hold
+; every ISA IRQ the BIOS can route to PCI (5, 7, 9, 10 in 86Box's Award BIOS
+; machines) as level/shared and refuse edge-triggered exclusive requests for
+; them (Code 12, "conflicts with ACPI"), even when the BIOS reserves them for
+; legacy ISA. Emulated SB16s keep the IRQ raised until the ack port is read,
+; and the ISR checks mixer register 82h before claiming an interrupt, so a
+; level/shared assignment works there. Real cards get the edge configs above.
+[SB16.PNP220L]
+ConfigPriority=NORMAL
+IOConfig=220-22F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=LS:5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP240L]
+ConfigPriority=NORMAL
+IOConfig=240-24F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=LS:5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP260L]
+ConfigPriority=NORMAL
+IOConfig=260-26F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=LS:5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP280L]
+ConfigPriority=NORMAL
+IOConfig=280-28F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=LS:5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+; Last resort, no IRQ: when Windows will not grant any IRQ (Code 12,
+; "conflicts with ACPI"), the driver runs in polled mode and only needs the
+; I/O ports and DMA channels. The MPU-401 MIDI port is not installed then.
+[SB16.PNP220N]
+ConfigPriority=SUBOPTIMAL
+IOConfig=220-22F
+IOConfig=330-331
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP240N]
+ConfigPriority=SUBOPTIMAL
+IOConfig=240-24F
+IOConfig=330-331
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP260N]
+ConfigPriority=SUBOPTIMAL
+IOConfig=260-26F
+IOConfig=330-331
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.PNP280N]
+ConfigPriority=SUBOPTIMAL
+IOConfig=280-28F
+IOConfig=330-331
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.NT.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_TOPOLOGY%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_FMSynth%,SB16.I.FMSynth
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_FMSynth%,SB16.I.FMSynth
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Uart%,SB16.I.Uart
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Uart%,SB16.I.Uart
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Uart%,SB16.I.Uart
+
+[SB16.NT.Services]
+AddService=sb16vx,0x00000002,SB16.ServiceInstall
+
+;-----------------------------------------------------------------------------
+; Non-PnP (jumpered / software-configured) install
+;-----------------------------------------------------------------------------
+[SB16L.NT]
+Include=ks.inf,wdmaudio.inf
+Needs=KS.Registration,WDMAUDIO.Registration
+CopyFiles=SB16.CopyList
+AddReg=SB16.AddReg
+LogConfig=SB16.LC220,SB16.LC240,SB16.LC260,SB16.LC280
+
+[SB16L.NT.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_TOPOLOGY%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_FMSynth%,SB16.I.FMSynth
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_FMSynth%,SB16.I.FMSynth
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Uart%,SB16.I.Uart
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Uart%,SB16.I.Uart
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Uart%,SB16.I.Uart
+
+[SB16L.NT.Services]
+AddService=sb16vx,0x00000002,SB16.ServiceInstall
+
+;-----------------------------------------------------------------------------
+; QEMU "-device sb16" and VirtualBox "SoundBlaster 16" install. Both emulate a
+; non-PnP SB16 fixed at 220h, IRQ 5, DMA 1, HDMA 5, bound when the VM starts,
+; so they cannot be moved from inside the guest. FM at 388h is used only if a
+; real OPL3 answers (QEMU's "-device adlib" is an OPL2; VirtualBox has none).
+; SB16VX_VBOX is an alternate hardware ID for VirtualBox; it maps here too and
+; is hidden from the model list.
+;-----------------------------------------------------------------------------
+[SB16Q.NT]
+Include=ks.inf,wdmaudio.inf
+Needs=KS.Registration,WDMAUDIO.Registration
+CopyFiles=SB16.CopyList
+AddReg=SB16.AddReg,SB16Q.AddReg
+LogConfig=SB16.LCQEMU
+
+[SB16Q.AddReg]
+; Neither QEMU's nor VirtualBox's SB16 records; expose playback only.
+HKR,,DisableCapture,0x00010001,1
+
+[SB16Q.NT.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_TOPOLOGY%,%KSNAME_Topology%,SB16.I.Topo
+
+[SB16Q.NT.Services]
+AddService=sb16vx,0x00000002,SB16.ServiceInstall
+
+[SB16.LCQEMU]
+; DESIRED (not HARDWIRED/HARDRECONFIG): those two make Windows wait for a
+; manual configuration (Code 34). With one possible setting, DESIRED lets the
+; PnP manager assign exactly these resources by itself.
+ConfigPriority=DESIRED
+; QEMU decodes all 16 address bits; the 10-bit default would also claim
+; aliases every 400h (620h, A20h, ...) that can collide with other devices.
+IOConfig=220-22F(ffff::)
+IOConfig=388-38B(ffff::)
+; QEMU's ACPI tables (MADT) declare ISA IRQs 5, 9, 10 and 11 level-triggered,
+; active-high, because they double as PCI interrupts. An edge-triggered
+; request for IRQ 5 cannot be granted (Code 12). VirtualBox declares IRQ 5 edge-
+; triggered, but Windows grants the level/shared request there too (tested on
+; Windows 7 x86 and Vista x64). Both emulations keep
+; the line raised until the driver reads the ack port, i.e. level behaviour,
+; and the ISR checks mixer register 82h before claiming an interrupt.
+IRQConfig=LS:5
+DMAConfig=N:1
+DMAConfig=W:5
+
+[SB16.LC220]
+ConfigPriority=HARDRECONFIG
+IOConfig=220-22F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LC240]
+ConfigPriority=HARDRECONFIG
+IOConfig=240-24F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LC260]
+ConfigPriority=HARDRECONFIG
+IOConfig=260-26F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LC280]
+ConfigPriority=HARDRECONFIG
+IOConfig=280-28F
+IOConfig=330-331
+IOConfig=388-38B
+IRQConfig=5,7,9,10
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+;-----------------------------------------------------------------------------
+; Non-PnP, no IRQ (polled). For machines whose ACPI tables leave no ISA IRQ
+; free, e.g. 86Box Award BIOS boards ("conflicts with ACPI" on every IRQ).
+; Only I/O and DMA are requested; a 10 ms kernel timer replaces the interrupt.
+; Set the resources to match the card (86Box default: 220h, DMA 1, HDMA 5).
+;-----------------------------------------------------------------------------
+[SB16N.NT]
+Include=ks.inf,wdmaudio.inf
+Needs=KS.Registration,WDMAUDIO.Registration
+CopyFiles=SB16.CopyList
+AddReg=SB16.AddReg
+LogConfig=SB16.LCN220,SB16.LCN240,SB16.LCN260,SB16.LCN280
+
+[SB16N.NT.Interfaces]
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_CAPTURE%,%KSNAME_Wave%,SB16.I.Wave
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_TOPOLOGY%,%KSNAME_Topology%,SB16.I.Topo
+AddInterface=%KSCATEGORY_AUDIO%,%KSNAME_FMSynth%,SB16.I.FMSynth
+AddInterface=%KSCATEGORY_RENDER%,%KSNAME_FMSynth%,SB16.I.FMSynth
+
+[SB16N.NT.Services]
+AddService=sb16vx,0x00000002,SB16.ServiceInstall
+[SB16.LCN220]
+ConfigPriority=HARDRECONFIG
+IOConfig=220-22F
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LCN240]
+ConfigPriority=HARDRECONFIG
+IOConfig=240-24F
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LCN260]
+ConfigPriority=HARDRECONFIG
+IOConfig=260-26F
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+[SB16.LCN280]
+ConfigPriority=HARDRECONFIG
+IOConfig=280-28F
+IOConfig=388-38B
+DMAConfig=N:0,1,3
+DMAConfig=W:5,6,7
+
+;-----------------------------------------------------------------------------
+; Shared sections
+;-----------------------------------------------------------------------------
+[SB16.CopyList]
+sb16vx.sys
+
+[SB16.AddReg]
+HKR,,AssociatedFilters,,"wdmaud,redbook"
+HKR,,Driver,,sb16vx.sys
+HKR,Drivers,SubClasses,,"wave,midi,mixer"
+HKR,Drivers\wave\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\midi\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\mixer\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\wave\wdmaud.drv,Description,,%SB16.PnP.DeviceDesc%
+HKR,Drivers\midi\wdmaud.drv,Description,,%SB16.FMSynth.szPname%
+HKR,Drivers\mixer\wdmaud.drv,Description,,%SB16.PnP.DeviceDesc%
+
+[SB16.I.Wave]
+AddReg=SB16.I.Wave.AddReg
+
+[SB16.I.Wave.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%SB16.Wave.szPname%
+
+[SB16.I.Topo]
+AddReg=SB16.I.Topo.AddReg
+
+[SB16.I.Topo.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%SB16.Topo.szPname%
+
+[SB16.I.FMSynth]
+AddReg=SB16.I.FMSynth.AddReg
+
+[SB16.I.FMSynth.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%SB16.FMSynth.szPname%
+
+[SB16.I.Uart]
+AddReg=SB16.I.Uart.AddReg
+
+[SB16.I.Uart.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%SB16.Uart.szPname%
+
+[SB16.ServiceInstall]
+DisplayName=%SB16.SvcDesc%
+ServiceType=1                   ; SERVICE_KERNEL_DRIVER
+StartType=3                     ; SERVICE_DEMAND_START
+ErrorControl=1                  ; SERVICE_ERROR_NORMAL
+ServiceBinary=%12%\sb16vx.sys
+
+;-----------------------------------------------------------------------------
+[Strings]
+ProviderName="ReBlaster16"
+MfgName="Creative Labs (compatible)"
+DiskName="Sound Blaster 16 Driver Disk"
+SB16.PnP.DeviceDesc="Sound Blaster 16 (PnP)"
+SB16.Legacy.DeviceDesc="Sound Blaster 16 (non-PnP, manual resources)"
+SB16.NoIrq.DeviceDesc="Sound Blaster 16 (non-PnP, no IRQ, polled)"
+SB16.Qemu.DeviceDesc="Sound Blaster 16 (QEMU / VirtualBox)"
+SB16.SvcDesc="Sound Blaster 16 WDM Audio Driver"
+SB16.Wave.szPname="Sound Blaster 16 Wave"
+SB16.Topo.szPname="Sound Blaster 16 Mixer"
+SB16.FMSynth.szPname="Sound Blaster 16 FM Synth"
+SB16.Uart.szPname="Sound Blaster 16 MPU-401"
+
+KSNAME_Wave="Wave"
+KSNAME_Topology="Topology"
+KSNAME_FMSynth="FMSynth"
+KSNAME_Uart="Uart"
+
+Proxy.CLSID="{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+KSCATEGORY_AUDIO="{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSCATEGORY_RENDER="{65E8773E-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_CAPTURE="{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_TOPOLOGY="{DDA54A40-1E4C-11D1-A050-405705C10000}"
