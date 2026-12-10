@@ -1,6 +1,6 @@
 ;
-; isapnp-enable.inf - turns on ISA Plug and Play enumeration on 32-bit
-; Windows Vista and Windows 7.
+; isapnp-enable.inf - turns on ISA Plug and Play enumeration on Windows Vista
+; and later, both 32-bit (x86) and 64-bit (x64).
 ;
 ; Those systems ship the ISA PnP bus driver (isapnp.sys) and describe its
 ; device, "Legacy ISAPNP device" (*LEGACYISAPNP), in machine.inf. But
@@ -18,13 +18,16 @@ Signature="$Windows NT$"
 Class=System
 ClassGUID={4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider=%ProviderName%
-DriverVer=12/06/2026,1.0.0.0
+DriverVer=12/10/2026,1.0.0.0
 CatalogFile=isapnp-enable.cat
 
 [Manufacturer]
-%MfgName%=IsaPnp,NTx86.6.0
+%MfgName%=IsaPnp,NTx86.6.0,NTamd64.6.0
 
 [IsaPnp.NTx86.6.0]
+%IsaPnp.DeviceDesc%=IsaPnpEnable, *LEGACYISAPNP
+
+[IsaPnp.NTamd64.6.0]
 %IsaPnp.DeviceDesc%=IsaPnpEnable, *LEGACYISAPNP
 
 [IsaPnpEnable.NT]
@@ -36,6 +39,6 @@ Include=machine.inf
 Needs=LEGACY_ISAPNP_DRV.Services
 
 [Strings]
-ProviderName="SB16VX Project"
+ProviderName="ReBlaster16"
 MfgName="(Standard system devices)"
 IsaPnp.DeviceDesc="Legacy ISAPNP device (enable ISA Plug and Play)"
