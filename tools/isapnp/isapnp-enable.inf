@@ -6,11 +6,22 @@
 ; device, "Legacy ISAPNP device" (*LEGACYISAPNP), in machine.inf. But
 ; machine.inf hides all of its devices from Add Hardware (ExcludeFromSelect=*),
 ; so it cannot be picked there. This INF offers the same device and installs
-; it entirely from machine.inf's own sections; it carries no files.
+; it from machine.inf's own device section; it carries no files.
+;
+; The service is installed here rather than from machine.inf, because
+; machine.inf makes isapnp.sys a boot-start driver. Started that early, its
+; "ISAPNP Read Data Port" gets only the fixed ports 279h and A79h and no read
+; data port (274h, 3E4h, 204h, 2E4h, 354h or 2F4h), finds no cards and fails
+; with Code 10 (Conflicting Address Range) on every boot after the first.
+; Started on demand, it gets a read data port and finds the cards.
 ;
 ; Install: hdwwiz > Install the hardware that I manually select from a list >
 ; Show All Devices > Have Disk > this folder > "Legacy ISAPNP device (enable
 ; ISA Plug and Play)". Restart afterwards.
+;
+; Already installed with an older version of this INF? Update the driver of
+; "Legacy ISAPNP device (enable ISA Plug and Play)" with this one, or run as
+; administrator:  reg add HKLM\SYSTEM\CurrentControlSet\Services\isapnp /v Start /t REG_DWORD /d 3 /f
 ;
 
 [Version]
@@ -18,7 +29,7 @@ Signature="$Windows NT$"
 Class=System
 ClassGUID={4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider=%ProviderName%
-DriverVer=12/10/2026,1.0.0.0
+DriverVer=12/11/2026,1.0.1.0
 CatalogFile=isapnp-enable.cat
 
 [Manufacturer]
@@ -35,10 +46,17 @@ Include=machine.inf
 Needs=LEGACY_ISAPNP_DRV
 
 [IsaPnpEnable.NT.Services]
-Include=machine.inf
-Needs=LEGACY_ISAPNP_DRV.Services
+AddService=isapnp,0x00000002,IsaPnpEnable_Service   ; SPSVCINST_ASSOCSERVICE
+
+[IsaPnpEnable_Service]
+DisplayName=%IsaPnp.SvcDesc%
+ServiceType=1               ; SERVICE_KERNEL_DRIVER
+StartType=3                 ; SERVICE_DEMAND_START (machine.inf: 0, boot start)
+ErrorControl=1              ; SERVICE_ERROR_NORMAL
+ServiceBinary=%12%\isapnp.sys
 
 [Strings]
 ProviderName="ReBlaster16"
 MfgName="(Standard system devices)"
 IsaPnp.DeviceDesc="Legacy ISAPNP device (enable ISA Plug and Play)"
+IsaPnp.SvcDesc="PnP ISA/EISA Bus Driver"
