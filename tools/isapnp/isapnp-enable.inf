@@ -1,6 +1,11 @@
 ;
-; isapnp-enable.inf - turns on ISA Plug and Play enumeration on Windows Vista
-; and later, both 32-bit (x86) and 64-bit (x64).
+; isapnp-enable.inf - turns on ISA Plug and Play enumeration on 32-bit (x86)
+; Windows Vista and later.
+;
+; 32-bit only: the 64-bit isapnp.sys has no card detection code (no port I/O,
+; no read data port), so on 64-bit Windows it finds no cards. There, install
+; an ISA PnP card as a non-PnP device with the resources the BIOS gave it
+; (BIOS setup: Plug & Play O/S = No).
 ;
 ; Those systems ship the ISA PnP bus driver (isapnp.sys) and describe its
 ; device, "Legacy ISAPNP device" (*LEGACYISAPNP), in machine.inf. But
@@ -29,16 +34,13 @@ Signature="$Windows NT$"
 Class=System
 ClassGUID={4d36e97d-e325-11ce-bfc1-08002be10318}
 Provider=%ProviderName%
-DriverVer=12/11/2026,1.0.1.0
+DriverVer=12/11/2026,1.0.2.0
 CatalogFile=isapnp-enable.cat
 
 [Manufacturer]
-%MfgName%=IsaPnp,NTx86.6.0,NTamd64.6.0
+%MfgName%=IsaPnp,NTx86.6.0
 
 [IsaPnp.NTx86.6.0]
-%IsaPnp.DeviceDesc%=IsaPnpEnable, *LEGACYISAPNP
-
-[IsaPnp.NTamd64.6.0]
 %IsaPnp.DeviceDesc%=IsaPnpEnable, *LEGACYISAPNP
 
 [IsaPnpEnable.NT]

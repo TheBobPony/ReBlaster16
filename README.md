@@ -29,7 +29,10 @@ It supports the following models:
 
 - ISA PnP cards: Use Device Manager to update the driver.
 - Non-PnP cards: Use `hdwwiz` to install the driver.
-- ISA PnP cards on Windows Vista and 7: Install the ISA PnP bus driver first.
+- ISA PnP cards on 32-bit Windows Vista and later: Install the ISA PnP bus driver first (`tools/isapnp`).
+- ISA PnP cards on 64-bit Windows: Windows can't detect them (the 64-bit ISA PnP bus driver has no
+  card detection). Set *Plug & Play O/S* to *No* in the BIOS so the BIOS sets up the card, then
+  install it with `hdwwiz` as a non-PnP card, using the resources the BIOS gave it.
 
 ## Building
 
